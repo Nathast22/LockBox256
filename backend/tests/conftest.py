@@ -1,1 +1,0 @@
-"""Fixtures compartidas de pytest."""
