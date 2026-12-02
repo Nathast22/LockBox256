@@ -27,3 +27,7 @@ npm run dev
 ```
 
 La app queda en http://localhost:5173 y las peticiones a `/api` se reenvían al backend.
+
+ **Desplegado:** https://lockbox--lockbox-web--hx66yjvx9rxp.code.run
+
+---
