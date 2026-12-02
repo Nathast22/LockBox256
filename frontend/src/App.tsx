@@ -1,28 +1,87 @@
-import { Lockbox, type LockboxState } from '@/components/mascot/Lockbox'
+import { useState } from 'react'
 
-const states: LockboxState[] = [
-  'greeting',
-  'thinking',
-  'encrypted',
-  'decrypted',
-  'worried',
-  'alarm',
-]
+import { Composer } from '@/components/chat/Composer'
+import { MessageList } from '@/components/chat/MessageList'
+import { Welcome } from '@/components/chat/Welcome'
+import { Header } from '@/components/layout/Header'
+import { useLockboxChat } from '@/hooks/useLockboxChat'
+import type { Mode, SendPayload } from '@/types'
+import { MAX_FILE_BYTES, MAX_FILE_MB, isEncryptedFileName } from '@/utils/format'
+import { modeTheme } from '@/utils/theme'
 
-// Pantalla temporal: muestra los estados de la mascota mientras se construye el chat.
 export default function App() {
+  const chat = useLockboxChat()
+  const [mode, setMode] = useState<Mode>('encrypt')
+  const [file, setFile] = useState<File | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+
+  function changeMode(next: Mode) {
+    setMode(next)
+    setNotice(null)
+  }
+
+  function attach(selected: File, requested?: Mode) {
+    if (selected.size > MAX_FILE_BYTES) {
+      setNotice(`"${selected.name}" pesa más de ${MAX_FILE_MB} MB, el máximo permitido.`)
+      return
+    }
+    let next = requested ?? mode
+    let message: string | null = null
+    if (!requested && mode === 'encrypt' && isEncryptedFileName(selected.name)) {
+      next = 'decrypt'
+      message = 'Parece un archivo cifrado (.enc), así que cambié a Descifrar.'
+    }
+    setMode(next)
+    setNotice(message)
+    setFile(selected)
+  }
+
+  async function send(payload: SendPayload) {
+    setFile(null)
+    setNotice(null)
+    const ok = await chat.send(payload)
+    if (!ok && payload.file) setFile(payload.file)
+  }
+
+  function reset() {
+    chat.reset()
+    setFile(null)
+    setNotice(null)
+  }
+
+  const empty = chat.messages.length === 0
+
   return (
-    <main className="min-h-screen bg-slate-950 px-4 py-10 text-slate-100">
-      <h1 className="text-center text-3xl font-bold">LockBox256</h1>
-      <p className="mt-2 text-center text-slate-400">Estados de Lockbox</p>
-      <div className="mx-auto mt-10 grid max-w-4xl grid-cols-2 gap-8 sm:grid-cols-3">
-        {states.map((state) => (
-          <figure key={state} className="flex flex-col items-center gap-2">
-            <Lockbox state={state} size={120} />
-            <figcaption className="text-sm text-slate-400">{state}</figcaption>
-          </figure>
-        ))}
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-slate-950 text-slate-100">
+      <div
+        aria-hidden
+        className={`pointer-events-none absolute -top-40 left-1/2 size-[36rem] -translate-x-1/2 rounded-full blur-3xl transition-colors duration-700 ${modeTheme[mode].glow}`}
+      />
+
+      <div className="relative z-10">
+        <Header canReset={!empty} onReset={reset} />
       </div>
-    </main>
+
+      <main className="relative z-10 flex-1 overflow-y-auto">
+        {empty ? (
+          <Welcome onFile={attach} />
+        ) : (
+          <MessageList messages={chat.messages} pendingMode={chat.pendingMode} />
+        )}
+      </main>
+
+      <div className="relative z-10">
+        <Composer
+          mode={mode}
+          onModeChange={changeMode}
+          file={file}
+          onAttach={attach}
+          onRemoveFile={() => setFile(null)}
+          notice={notice}
+          busy={chat.busy}
+          onSend={send}
+        />
+      </div>
+    </div>
   )
 }

@@ -3,14 +3,15 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  optimizeDeps: {
+    include: ['react', 'react-dom/client', 'lucide-react', 'react-dropzone'],
+  },
   server: {
-    // En desarrollo, /api se reenvía a FastAPI (evita problemas de CORS)
     proxy: { '/api': 'http://localhost:8000' },
   },
 })

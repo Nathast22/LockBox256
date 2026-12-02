@@ -15,8 +15,6 @@ const labels: Record<LockboxState, string> = {
   alarm: 'Lockbox en alerta',
 }
 
-// Carga todas las imágenes de src/assets/lockbox/ (greeting.gif, thinking.gif, ...).
-// El nombre del archivo, sin extensión, debe coincidir con el estado.
 const files = import.meta.glob<string>('@/assets/lockbox/*.{webp,png,gif}', {
   eager: true,
   import: 'default',
@@ -30,20 +28,19 @@ for (const [path, url] of Object.entries(files)) {
 
 interface LockboxProps {
   state: LockboxState
-  size?: number
+  className?: string
+  fit?: 'contain' | 'cover'
 }
 
-export function Lockbox({ state, size = 160 }: LockboxProps) {
+export function Lockbox({ state, className = 'size-40', fit = 'contain' }: LockboxProps) {
   const src = images[state] ?? images.greeting
 
   if (!src) {
-    // Mientras no existan las imágenes, se muestra un marcador.
     return (
       <div
         role="img"
         aria-label={labels[state]}
-        style={{ width: size, height: size }}
-        className="grid place-items-center rounded-2xl border border-dashed border-slate-600 text-xs text-slate-500"
+        className={`grid place-items-center border border-dashed border-slate-600 text-xs text-slate-500 ${className}`}
       >
         {state}
       </div>
@@ -54,10 +51,8 @@ export function Lockbox({ state, size = 160 }: LockboxProps) {
     <img
       src={src}
       alt={labels[state]}
-      width={size}
-      height={size}
       draggable={false}
-      className="select-none object-contain"
+      className={`select-none ${fit === 'cover' ? 'object-cover' : 'object-contain'} ${className}`}
     />
   )
 }
